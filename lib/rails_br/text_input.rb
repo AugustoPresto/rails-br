@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module RailsBr
-  # Checagem comum dos leitores de texto ({Currency} e {DateFormat}).
+  # Checagem comum de quem lê texto recebido de fora (documentos, Pix, moeda e data).
   #
   # @api private
   module TextInput

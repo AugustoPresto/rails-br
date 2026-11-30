@@ -14,6 +14,14 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - `RailsBr::BusinessDays`: `business_day?`, `roll_forward`, `add` e `count`, nos calendários nacional e bancário,
   com datas extras.
 
+### Corrigido
+- Texto com codificação inválida (bytes fora do UTF-8, UTF-16 e afins) não levanta mais `ArgumentError` nem
+  `Encoding::CompatibilityError`: em CPF, CNPJ, chave Pix e BR Code, `valid?` devolve `false` e `parse!` levanta
+  `RailsBr::InvalidValueError`, assim como `Pix::BRCode.static` e `Pix::TLV.parse`.
+- Os validadores ActiveModel registram um erro para texto com bytes inválidos, em vez de levantar exceção.
+- `Pix::BRCode.static` aceita nome, cidade e descrição em outras codificações conversíveis para UTF-8, como
+  ISO-8859-1.
+
 ## [0.4.0] - 2026-11-30
 
 ### Adicionado

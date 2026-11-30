@@ -2,6 +2,7 @@
 
 require "bigdecimal"
 require_relative "../../error"
+require_relative "../../text_input"
 require_relative "../crc16"
 require_relative "../key"
 
@@ -74,17 +75,29 @@ module RailsBr
         # Remove acentos e exige ASCII imprimível: os tamanhos do BR Code são
         # contados em caracteres, e assim ficam iguais aos bytes.
         def text(value, max, label)
-          plain = value.to_s.unicode_normalize(:nfd).gsub(/\p{Mn}/, "").strip
+          plain = utf8(value, label).unicode_normalize(:nfd).gsub(/\p{Mn}/, "").strip
           check((1..max).cover?(plain.length), "#{label} deve ter de 1 a #{max} caracteres")
           check(plain.match?(PRINTABLE_ASCII), "#{label} tem caracteres não suportados: #{value.inspect}")
 
           plain
         end
 
-        def check_txid(value)
-          check(value.to_s.match?(TXID_FORMAT), "txid deve ter de 1 a 25 letras ou dígitos: #{value.inspect}")
+        # A normalização Unicode só aceita texto em UTF-8.
+        def utf8(value, label)
+          string = value.to_s
+          check(TextInput.readable?(string), "#{label} tem codificação inválida: #{value.inspect}")
 
-          value.to_s
+          string.encode(Encoding::UTF_8)
+        rescue EncodingError
+          raise InvalidValueError, "#{label} tem codificação inválida: #{value.inspect}"
+        end
+
+        def check_txid(value)
+          string = value.to_s
+          valid = TextInput.readable?(string) && string.match?(TXID_FORMAT)
+          check(valid, "txid deve ter de 1 a 25 letras ou dígitos: #{value.inspect}")
+
+          string
         end
 
         def format_amount(amount)
@@ -102,13 +115,14 @@ module RailsBr
           case amount
           when BigDecimal then amount
           when Integer then BigDecimal(amount)
-          when String then parse_amount(amount.strip)
+          when String then parse_amount(amount)
           else raise InvalidValueError, "valor deve ser BigDecimal, Integer ou String (nunca Float): #{amount.inspect}"
           end
         end
 
-        def parse_amount(string)
-          check(string.match?(AMOUNT_STRING), "valor inválido (use ponto decimal): #{string.inspect}")
+        def parse_amount(text)
+          string = TextInput.readable?(text) ? text.strip : ""
+          check(string.match?(AMOUNT_STRING), "valor inválido (use ponto decimal): #{text.inspect}")
 
           BigDecimal(string)
         end

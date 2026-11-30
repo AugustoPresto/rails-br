@@ -11,13 +11,13 @@ module ActiveModel
     #   validates :cpf, cpf: true
     #   validates :cpf, cpf: { message: "inválido" }
     #   validates :cpf, cpf: true, allow_nil: true
-    class CpfValidator < EachValidator
+    class CpfValidator < RailsBr::AttributeValidator
       # @param record [ActiveModel::Validations] o objeto validado
       # @param attribute [Symbol] o atributo
       # @param value [Object] o valor do atributo
       # @return [void]
       def validate_each(record, attribute, value)
-        return if value.blank?
+        return if blank_value?(value)
         return if RailsBr::CPF.valid?(value)
 
         record.errors.add(attribute, :invalid_cpf, **options, value: value)
