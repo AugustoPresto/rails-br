@@ -17,6 +17,8 @@ module RailsBr
   autoload :Currency, "rails_br/currency"
   autoload :DateFormat, "rails_br/date_format"
   autoload :InWords, "rails_br/in_words"
+  autoload :CalendarDate, "rails_br/calendar_date"
+  autoload :Holidays, "rails_br/holidays"
   autoload :TextInput, "rails_br/text_input"
   autoload :Locale, "rails_br/locale"
 end

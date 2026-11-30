@@ -7,6 +7,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 - `RailsBr::CEP`: validação de formato e máscara, com o validador `cep: true`.
+- `RailsBr::Holidays`: feriados nacionais a partir de 2003, incluindo a Sexta-feira Santa, e a data da Páscoa.
 
 ## [0.4.0] - 2026-11-30
 
