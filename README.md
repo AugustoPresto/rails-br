@@ -46,12 +46,13 @@ usar os validadores ou os tipos de atributo.
 |---|---|---|
 | CPF | `RailsBr::CPF` | Validar e formatar |
 | CNPJ | `RailsBr::CNPJ` | Validar e formatar, no formato numérico e no alfanumérico |
+| CEP | `RailsBr::CEP` | Validar o formato e aplicar a máscara |
 | Chave Pix | `RailsBr::Pix::Key` | Detectar o tipo e validar (CPF, CNPJ, telefone, e-mail, chave aleatória) |
 | BR Code | `RailsBr::Pix::BRCode` | Ler, validar e gerar o "Pix copia e cola" |
 | Moeda | `RailsBr::Currency` | Ler e formatar valores em reais |
 | Data | `RailsBr::DateFormat` | Ler e formatar datas `dd/mm/aaaa` |
 | Por extenso | `RailsBr::InWords` | Escrever números, valores em reais e datas |
-| ActiveModel | `cpf`, `cnpj`, `pix_key`, `br_currency`, `br_date` | Validadores com mensagens em `pt-BR` e `en` |
+| ActiveModel | `cpf`, `cnpj`, `cep`, `pix_key`, `br_currency`, `br_date` | Validadores com mensagens em `pt-BR` e `en` |
 | Tipos | `:br_currency`, `:br_date` | Atributos que leem texto brasileiro, com validadores |
 
 Todas as classes são carregadas sob demanda: `require "rails_br"` registra tudo, e cada módulo só é lido do
@@ -93,6 +94,21 @@ RailsBr::CNPJ.parse!("123")                 # => raises RailsBr::InvalidValueErr
 
 O cálculo segue a Receita Federal: módulo 11, pesos de 2 a 9 e valor ASCII de cada caractere menos 48.
 Os 2 dígitos verificadores são sempre numéricos.
+
+### CEP
+
+```ruby
+cep = RailsBr::CEP.new("01001000")
+cep.valid?      # => true
+cep.formatted   # => "01001-000"
+cep.digits      # => "01001000"
+
+RailsBr::CEP.valid?("1001-000")  # => false
+```
+
+A validação é só de **formato** (8 dígitos): os Correios não publicam dígito verificador nem faixas inválidas, então
+`00000-000` também passa. Formato válido não significa que o CEP existe. Guarde o CEP como texto, porque um número
+inteiro perde o zero à esquerda.
 
 ### Chave Pix
 
@@ -202,6 +218,7 @@ RailsBr::DateFormat.format(Date.new(2026, 1, 5))  # => "05/01/2026"
 class Company < ApplicationRecord
   validates :cpf, presence: true, cpf: true
   validates :cnpj, presence: true, cnpj: true
+  validates :zip_code, cep: true
   validates :pix_key, presence: true, pix_key: true
 end
 ```
@@ -210,8 +227,8 @@ No Rails, os validadores e as traduções (`pt-BR` e `en`) são carregados autom
 `require "rails_br/validators"` (requer `activemodel`). Valores em branco são ignorados; combine com
 `presence: true` para exigir o campo.
 
-As mensagens ficam em `errors.messages.invalid_cpf`, `invalid_cnpj`, `invalid_pix_key`,
-`invalid_br_currency` e `invalid_br_date`, e podem ser sobrescritas no `config/locales` da sua aplicação
+As mensagens ficam em `errors.messages.invalid_cpf`, `invalid_cnpj`, `invalid_cep`,
+`invalid_pix_key`, `invalid_br_currency` e `invalid_br_date`, e podem ser sobrescritas no `config/locales` da sua aplicação
 ou com `message:`. As mensagens padrão do Rails em português (como a do `presence`) não fazem parte desta gem:
 use, por exemplo, a `rails-i18n`.
 
@@ -297,6 +314,7 @@ compatíveis:
 
 ## Fontes oficiais
 
+- Correios: [Tudo sobre CEP](https://www.correios.com.br/enviar/precisa-de-ajuda/tudo-sobre-cep)
 - Receita Federal: [perguntas e respostas sobre o CNPJ alfanumérico](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf)
 - Banco Central:
   - [Manual de Padrões para Iniciação do Pix](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/II_ManualdePadroesparaIniciacaodoPix.pdf) (v2.10.0)

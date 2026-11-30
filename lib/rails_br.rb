@@ -12,6 +12,7 @@ module RailsBr
   autoload :Document, "rails_br/document"
   autoload :CPF, "rails_br/cpf"
   autoload :CNPJ, "rails_br/cnpj"
+  autoload :CEP, "rails_br/cep"
   autoload :Pix, "rails_br/pix"
   autoload :Currency, "rails_br/currency"
   autoload :DateFormat, "rails_br/date_format"

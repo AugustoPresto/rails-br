@@ -5,6 +5,9 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- `RailsBr::CEP`: validação de formato e máscara, com o validador `cep: true`.
+
 ## [0.4.0] - 2026-11-30
 
 ### Adicionado
