@@ -5,6 +5,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-11-30
+
 ### Adicionado
 - `RailsBr::InWords.number`: números inteiros por extenso, no masculino ou no feminino.
 - `RailsBr::InWords.currency`: valores em reais por extenso, sempre a partir de `BigDecimal` ou `Integer`.

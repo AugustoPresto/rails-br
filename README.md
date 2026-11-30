@@ -7,10 +7,10 @@
 ![Rails](https://img.shields.io/badge/rails-%E2%89%A5%206.0%20(opcional)-red.svg)
 
 Helpers brasileiros para Ruby e Rails: **CPF**, **CNPJ** (inclusive o alfanumérico), **Pix** (chaves e BR Code),
-**moeda** e **data**.
+**moeda**, **data** e **por extenso**.
 Sucessora moderna da [Brazilian Rails](https://github.com/tapajos/brazilian-rails), arquivada desde 2018.
 
-> **Status:** versão 0.3.0. A API pode mudar até a 1.0, seguindo o [SemVer](https://semver.org/lang/pt-BR/).
+> **Status:** versão 0.4.0. A API pode mudar até a 1.0, seguindo o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## Por que esta gem
 
@@ -28,7 +28,7 @@ Sucessora moderna da [Brazilian Rails](https://github.com/tapajos/brazilian-rail
 Adicione ao `Gemfile` e rode `bundle install`:
 
 ```ruby
-gem "rails-br", "~> 0.3"
+gem "rails-br", "~> 0.4"
 ```
 
 Ou instale diretamente:
@@ -50,6 +50,7 @@ usar os validadores ou os tipos de atributo.
 | BR Code | `RailsBr::Pix::BRCode` | Ler, validar e gerar o "Pix copia e cola" |
 | Moeda | `RailsBr::Currency` | Ler e formatar valores em reais |
 | Data | `RailsBr::DateFormat` | Ler e formatar datas `dd/mm/aaaa` |
+| Por extenso | `RailsBr::InWords` | Escrever números, valores em reais e datas |
 | ActiveModel | `cpf`, `cnpj`, `pix_key`, `br_currency`, `br_date` | Validadores com mensagens em `pt-BR` e `en` |
 | Tipos | `:br_currency`, `:br_date` | Atributos que leem texto brasileiro, com validadores |
 
@@ -251,7 +252,7 @@ order.valid?  # => false, com "não é um valor em reais válido" no locale pt-B
   atributo: `attribute :unit_price, :br_currency, scale: 4`. Um valor já gravado com mais casas não impede
   atualizar o restante do registro.
 
-## Por extenso
+### Por extenso
 
 ```ruby
 RailsBr::InWords.number(1_200)                    # => "mil e duzentos"
@@ -277,8 +278,8 @@ RailsBr::InWords.date(Date.new(2026, 1, 1))
 ## Erros
 
 Todos os erros herdam de `RailsBr::Error`. Os métodos `valid?` nunca levantam exceção, e os `parse` de moeda e
-data devolvem `nil`. Os `parse!`, o `BRCode.static` e os `format` de moeda e data levantam
-`RailsBr::InvalidValueError` com a descrição do problema.
+data devolvem `nil`. Os `parse!`, o `BRCode.static`, os `format` de moeda e data e os métodos do `InWords`
+levantam `RailsBr::InvalidValueError` com a descrição do problema.
 
 ## Compatibilidade
 
