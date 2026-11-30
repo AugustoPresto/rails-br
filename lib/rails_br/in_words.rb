@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 require "bigdecimal"
+require "date"
+require_relative "date_format"
 require_relative "error"
 
 module RailsBr
-  # Números e valores em reais por extenso em português do Brasil, em minúsculas.
+  # Números, valores em reais e datas por extenso em português do Brasil, em minúsculas.
   #
   # A conjunção "e" liga centenas, dezenas e unidades. Entre os grupos de três
   # algarismos ela só aparece antes do último grupo, quando ele é menor que 100
@@ -16,6 +18,8 @@ module RailsBr
   #   RailsBr::InWords.number(1_200)                 # => "mil e duzentos"
   #   RailsBr::InWords.number(2, gender: :female)    # => "duas"
   #   RailsBr::InWords.currency(BigDecimal("1.5"))   # => "um real e cinquenta centavos"
+  #   RailsBr::InWords.date(Date.new(2026, 1, 1))
+  #   # => "primeiro de janeiro de dois mil e vinte e seis"
   module InWords
     # Primeiro valor que não é escrito: mil trilhões.
     LIMIT = 10**15
@@ -38,7 +42,11 @@ module RailsBr
     LARGE_SCALES = {
       10**12 => %w[trilhão trilhões], 10**9 => %w[bilhão bilhões], 10**6 => %w[milhão milhões]
     }.freeze
-    private_constant :UNITS, :TENS, :HUNDREDS, :LARGE_SCALES
+    # @api private
+    MONTHS = %w[
+      janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro
+    ].freeze
+    private_constant :UNITS, :TENS, :HUNDREDS, :LARGE_SCALES, :MONTHS
 
     # Escreve um número inteiro por extenso.
     #
@@ -78,6 +86,22 @@ module RailsBr
       words = parts.join(" e ")
 
       value.negative? && !value.zero? ? "menos #{words}" : words
+    end
+
+    # Escreve uma data por extenso. O dia 1 é "primeiro".
+    #
+    # @param value [Date] um `Date` (ou `DateTime`, do qual só a data é usada),
+    #   com ano entre 1 e 9999. `Time` não é aceito: converta com `to_date`,
+    #   escolhendo o fuso antes
+    # @return [String] como `"cinco de janeiro de dois mil e vinte e seis"`
+    # @raise [InvalidValueError] para outros tipos ou anos fora do intervalo
+    def self.date(value)
+      unless value.is_a?(Date) && DateFormat::YEARS.cover?(value.year)
+        raise InvalidValueError, "o valor deve ser um Date com ano entre 1 e 9999: #{value.inspect}"
+      end
+
+      day = value.day == 1 ? "primeiro" : number(value.day)
+      "#{day} de #{MONTHS[value.month - 1]} de #{number(value.year)}"
     end
 
     # Valida o valor e devolve `[reais, centavos]` do seu módulo.
