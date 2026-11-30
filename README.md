@@ -7,10 +7,11 @@
 ![Rails](https://img.shields.io/badge/rails-%E2%89%A5%206.0%20(opcional)-red.svg)
 
 Helpers brasileiros para Ruby e Rails: **CPF**, **CNPJ** (inclusive o alfanumérico), **Pix** (chaves e BR Code),
-**moeda**, **data** e **por extenso**.
+**moeda**, **data**, **por extenso**, **CEP** (com consulta no ViaCEP), **feriados** e
+**dias úteis**.
 Sucessora moderna da [Brazilian Rails](https://github.com/tapajos/brazilian-rails), arquivada desde 2018.
 
-> **Status:** versão 0.4.0. A API pode mudar até a 1.0, seguindo o [SemVer](https://semver.org/lang/pt-BR/).
+> **Status:** versão 0.5.0. A API pode mudar até a 1.0, seguindo o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## Por que esta gem
 
@@ -28,7 +29,7 @@ Sucessora moderna da [Brazilian Rails](https://github.com/tapajos/brazilian-rail
 Adicione ao `Gemfile` e rode `bundle install`:
 
 ```ruby
-gem "rails-br", "~> 0.4"
+gem "rails-br", "~> 0.5"
 ```
 
 Ou instale diretamente:
