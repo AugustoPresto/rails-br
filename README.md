@@ -227,8 +227,8 @@ No Rails, os validadores e as traduções (`pt-BR` e `en`) são carregados autom
 `require "rails_br/validators"` (requer `activemodel`). Valores em branco são ignorados; combine com
 `presence: true` para exigir o campo.
 
-As mensagens ficam em `errors.messages.invalid_cpf`, `invalid_cnpj`, `invalid_pix_key`,
-`invalid_br_currency` e `invalid_br_date`, e podem ser sobrescritas no `config/locales` da sua aplicação
+As mensagens ficam em `errors.messages.invalid_cpf`, `invalid_cnpj`, `invalid_cep`,
+`invalid_pix_key`, `invalid_br_currency` e `invalid_br_date`, e podem ser sobrescritas no `config/locales` da sua aplicação
 ou com `message:`. As mensagens padrão do Rails em português (como a do `presence`) não fazem parte desta gem:
 use, por exemplo, a `rails-i18n`.
 
@@ -314,6 +314,7 @@ compatíveis:
 
 ## Fontes oficiais
 
+- Correios: [Tudo sobre CEP](https://www.correios.com.br/enviar/precisa-de-ajuda/tudo-sobre-cep)
 - Receita Federal: [perguntas e respostas sobre o CNPJ alfanumérico](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf)
 - Banco Central:
   - [Manual de Padrões para Iniciação do Pix](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/II_ManualdePadroesparaIniciacaodoPix.pdf) (v2.10.0)
