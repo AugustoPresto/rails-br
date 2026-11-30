@@ -189,4 +189,45 @@ RSpec.describe RailsBr::InWords do
       end
     end
   end
+
+  describe ".date" do
+    {
+      Date.new(2026, 1, 1) => "primeiro de janeiro de dois mil e vinte e seis",
+      Date.new(2026, 1, 5) => "cinco de janeiro de dois mil e vinte e seis",
+      Date.new(2000, 2, 29) => "vinte e nove de fevereiro de dois mil",
+      Date.new(1985, 3, 2) => "dois de março de mil novecentos e oitenta e cinco",
+      Date.new(1900, 12, 31) => "trinta e um de dezembro de mil e novecentos",
+      Date.new(1, 5, 21) => "vinte e um de maio de um",
+      Date.new(9999, 6, 11) => "onze de junho de nove mil novecentos e noventa e nove"
+    }.each do |date, words|
+      it "escreve #{date.iso8601} como #{words.inspect}" do
+        expect(described_class.date(date)).to eq(words)
+      end
+    end
+
+    it "escreve os doze meses" do
+      months = (1..12).map { |month| described_class.date(Date.new(2026, month, 2)).split[2] }
+
+      expect(months).to eq(%w[janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro
+                              dezembro])
+    end
+
+    it "usa só a data de um DateTime" do
+      expect(described_class.date(DateTime.new(2026, 1, 1, 23, 59))).to start_with("primeiro de janeiro")
+    end
+
+    {
+      "nil" => nil,
+      "String" => "01/01/2026",
+      "Time" => Time.utc(2026, 1, 1),
+      "Integer" => 2026,
+      "ano zero" => Date.new(0, 1, 1),
+      "ano negativo" => Date.new(-1, 1, 1),
+      "ano com 5 dígitos" => Date.new(10_000, 1, 1)
+    }.each do |description, value|
+      it "levanta InvalidValueError para #{description}" do
+        expect { described_class.date(value) }.to raise_error(RailsBr::InvalidValueError)
+      end
+    end
+  end
 end
