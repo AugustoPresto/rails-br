@@ -120,4 +120,73 @@ RSpec.describe RailsBr::InWords do
       expect(described_class.number(1)).to eq("um")
     end
   end
+
+  describe ".currency" do
+    {
+      "0" => "zero reais",
+      "0.01" => "um centavo",
+      "0.02" => "dois centavos",
+      "0.5" => "cinquenta centavos",
+      "1" => "um real",
+      "1.01" => "um real e um centavo",
+      "1.50" => "um real e cinquenta centavos",
+      "2" => "dois reais",
+      "101.99" => "cento e um reais e noventa e nove centavos",
+      "1000" => "mil reais",
+      "1234.56" => "mil duzentos e trinta e quatro reais e cinquenta e seis centavos",
+      "1000000" => "um milhão de reais",
+      "2000000.10" => "dois milhões de reais e dez centavos",
+      "1000001" => "um milhão e um reais",
+      "1500000" => "um milhão e quinhentos mil reais",
+      "3000000000" => "três bilhões de reais",
+      "1002000000" => "um bilhão e dois milhões de reais",
+      "-1.50" => "menos um real e cinquenta centavos",
+      "-0.05" => "menos cinco centavos",
+      "-0" => "zero reais"
+    }.each do |value, words|
+      it "escreve #{value} como #{words.inspect}" do
+        expect(described_class.currency(BigDecimal(value))).to eq(words)
+      end
+    end
+
+    it "aceita Integer" do
+      expect(described_class.currency(2)).to eq("dois reais")
+    end
+
+    it "escreve o maior valor aceito", :aggregate_failures do
+      words = described_class.currency(BigDecimal("999999999999999.99"))
+
+      expect(words).to start_with("novecentos e noventa e nove trilhões")
+      expect(words).to end_with("reais e noventa e nove centavos")
+    end
+
+    it "separa corretamente reais e centavos em valores aleatórios" do
+      random = Random.new(2026)
+
+      wrong = Array.new(2_000) { random.rand(101..99_999_999_999) }.reject do |total|
+        reais, cents = total.divmod(100)
+        words = described_class.currency(BigDecimal(total) / 100)
+        words.start_with?(described_class.number(reais)) &&
+          (cents.zero? || words.include?("e #{described_class.number(cents)} centavo"))
+      end
+
+      expect(wrong.first(10)).to eq([])
+    end
+
+    {
+      "nil" => nil,
+      "String" => "1,50",
+      "Float" => 1.5,
+      "Rational" => Rational(3, 2),
+      "3 casas decimais" => BigDecimal("1.005"),
+      "NaN" => BigDecimal("NaN"),
+      "infinito" => BigDecimal("Infinity"),
+      "acima do limite" => BigDecimal("1000000000000000"),
+      "abaixo do limite" => -1_000_000_000_000_000
+    }.each do |description, value|
+      it "levanta InvalidValueError para #{description}" do
+        expect { described_class.currency(value) }.to raise_error(RailsBr::InvalidValueError)
+      end
+    end
+  end
 end

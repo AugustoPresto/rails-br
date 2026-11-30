@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
+require "bigdecimal"
 require_relative "error"
 
 module RailsBr
-  # Números por extenso em português do Brasil, em minúsculas.
+  # Números e valores em reais por extenso em português do Brasil, em minúsculas.
   #
   # A conjunção "e" liga centenas, dezenas e unidades. Entre os grupos de três
   # algarismos ela só aparece antes do último grupo, quando ele é menor que 100
@@ -14,6 +15,7 @@ module RailsBr
   # @example
   #   RailsBr::InWords.number(1_200)                 # => "mil e duzentos"
   #   RailsBr::InWords.number(2, gender: :female)    # => "duas"
+  #   RailsBr::InWords.currency(BigDecimal("1.5"))   # => "um real e cinquenta centavos"
   module InWords
     # Primeiro valor que não é escrito: mil trilhões.
     LIMIT = 10**15
@@ -58,6 +60,43 @@ module RailsBr
       value.negative? ? "menos #{words}" : words
     end
 
+    # Escreve um valor em reais por extenso. Não arredonda: arredonde antes,
+    # escolhendo a regra adequada ao seu caso.
+    #
+    # Valores redondos a partir de um milhão levam "de" ("um milhão de reais").
+    #
+    # @param value [BigDecimal, Integer] com no máximo 2 casas decimais e menor,
+    #   em módulo, que mil trilhões
+    # @return [String] como `"um real e cinquenta centavos"`
+    # @raise [InvalidValueError] para `Float` e outros tipos, valores não
+    #   finitos, fora do limite ou com mais de 2 casas decimais
+    def self.currency(value)
+      reais, cents = reais_and_cents(value)
+      parts = []
+      parts << reais_words(reais) if reais.positive? || cents.zero?
+      parts << "#{number(cents)} #{cents == 1 ? 'centavo' : 'centavos'}" if cents.positive?
+      words = parts.join(" e ")
+
+      value.negative? && !value.zero? ? "menos #{words}" : words
+    end
+
+    # Valida o valor e devolve `[reais, centavos]` do seu módulo.
+    def self.reais_and_cents(value)
+      amount = BigDecimal(value.to_s) if value.is_a?(BigDecimal) || value.is_a?(Integer)
+      unless amount&.finite? && amount.abs < LIMIT && amount.round(2) == amount
+        raise InvalidValueError,
+              "o valor deve ser BigDecimal ou Integer, com até 2 casas e menor que mil trilhões: #{value.inspect}"
+      end
+
+      (amount.abs * 100).to_i.divmod(100)
+    end
+
+    def self.reais_words(reais)
+      of = reais >= 10**6 && (reais % (10**6)).zero? ? "de " : ""
+
+      "#{number(reais)} #{of}#{reais == 1 ? 'real' : 'reais'}"
+    end
+
     # Pares `[valor do grupo, texto]` dos grupos diferentes de zero.
     def self.groups(value, female)
       large = LARGE_SCALES.map do |size, (singular, plural)|
@@ -97,6 +136,6 @@ module RailsBr
       else word.sub(/entos\z/, "entas")
       end
     end
-    private_class_method :groups, :join_groups, :group, :feminine
+    private_class_method :reais_and_cents, :reais_words, :groups, :join_groups, :group, :feminine
   end
 end
