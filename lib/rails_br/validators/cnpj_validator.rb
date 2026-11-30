@@ -8,13 +8,13 @@ module ActiveModel
     # @example
     #   validates :cnpj, cnpj: true
     #   validates :cnpj, cnpj: { message: "inválido" }
-    class CnpjValidator < EachValidator
+    class CnpjValidator < RailsBr::AttributeValidator
       # @param record [ActiveModel::Validations] o objeto validado
       # @param attribute [Symbol] o atributo
       # @param value [Object] o valor do atributo
       # @return [void]
       def validate_each(record, attribute, value)
-        return if value.blank?
+        return if blank_value?(value)
         return if RailsBr::CNPJ.valid?(value)
 
         record.errors.add(attribute, :invalid_cnpj, **options, value: value)

@@ -9,22 +9,14 @@ module RailsBr
   # realmente em branco já são ignorados.
   #
   # @api private
-  class TypedValueValidator < ActiveModel::EachValidator
-    # @param record [ActiveModel::Validations] o objeto validado
-    # @return [void]
-    def validate(record)
-      attributes.each do |attribute|
-        validate_each(record, attribute, record.read_attribute_for_validation(attribute))
-      end
-    end
-
+  class TypedValueValidator < AttributeValidator
     # @param record [ActiveModel::Validations] o objeto validado
     # @param attribute [Symbol] o atributo
     # @param value [Object] o valor já convertido
     # @return [void]
     def validate_each(record, attribute, value)
       candidate = value.nil? ? raw_value(record, attribute) : value
-      return if candidate.blank? || acceptable?(candidate, record, attribute)
+      return if blank_value?(candidate) || acceptable?(candidate, record, attribute)
 
       record.errors.add(attribute, error_key, **options, value: candidate)
     end

@@ -126,7 +126,7 @@ module RailsBr
       end
 
       def prepare
-        result = Parser.call(value)
+        result = readable? ? Parser.call(value) : Parser.unreadable
         @fields = result.fields.freeze
         @error = result.error&.freeze
       end

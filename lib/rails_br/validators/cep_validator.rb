@@ -10,13 +10,13 @@ module ActiveModel
     # @example
     #   validates :zip_code, cep: true
     #   validates :zip_code, cep: { message: "inválido" }
-    class CepValidator < EachValidator
+    class CepValidator < RailsBr::AttributeValidator
       # @param record [ActiveModel::Validations] o objeto validado
       # @param attribute [Symbol] o atributo
       # @param value [Object] o valor do atributo
       # @return [void]
       def validate_each(record, attribute, value)
-        return if value.blank?
+        return if blank_value?(value)
         return if RailsBr::CEP.valid?(value)
 
         record.errors.add(attribute, :invalid_cep, **options, value: value)

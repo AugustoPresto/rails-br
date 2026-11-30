@@ -37,6 +37,11 @@ module RailsBr
           new(payload).call
         end
 
+        # @return [Result] o resultado para um payload que não pode ser lido como texto
+        def self.unreadable
+          Result.new(fields: {}, error: "o payload tem codificação inválida")
+        end
+
         def initialize(payload)
           @payload = payload
         end

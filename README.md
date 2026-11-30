@@ -384,10 +384,14 @@ RailsBr::BusinessDays.add(Date.new(2026, 2, 13), 1, calendar: :banking,
 
 ## Erros
 
-Todos os erros herdam de `RailsBr::Error`. Os métodos `valid?` nunca levantam exceção, e os `parse` de moeda e
-data devolvem `nil`. Os `parse!`, o `BRCode.static`, os `format` de moeda e data e os métodos do `InWords`, do
-`Holidays` e do `BusinessDays` levantam `RailsBr::InvalidValueError` com a descrição do problema. Falhas na consulta ao ViaCEP
-levantam `RailsBr::ViaCEP::Error`.
+Todos os erros herdam de `RailsBr::Error`. Os métodos `valid?` nunca levantam exceção, nem com texto em
+codificação inválida (que é tratado como valor inválido), e os `parse` de moeda e data devolvem `nil`. Os `parse!`,
+o `BRCode.static`, os `format` de moeda e data e os métodos do `InWords`, do `Holidays` e do `BusinessDays` levantam
+`RailsBr::InvalidValueError` com a descrição do problema. Falhas na consulta ao ViaCEP levantam
+`RailsBr::ViaCEP::Error`.
+
+Os validadores da gem registram um erro para texto com bytes inválidos. Já o `presence: true` do próprio Rails
+levanta `ArgumentError` com esse tipo de texto.
 
 ## Compatibilidade
 

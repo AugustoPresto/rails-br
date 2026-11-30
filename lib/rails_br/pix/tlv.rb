@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../error"
+require_relative "../text_input"
 
 module RailsBr
   module Pix
@@ -19,8 +20,11 @@ module RailsBr
 
       # @param string [String]
       # @return [Array<Array(String, String)>] os pares `[id, valor]`, em ordem
-      # @raise [InvalidValueError] se a sequência estiver truncada ou malformada
+      # @raise [InvalidValueError] se a sequência estiver truncada ou malformada, ou
+      #   se o texto tiver codificação inválida
       def self.parse(string)
+        raise InvalidValueError, "TLV com codificação inválida" unless TextInput.readable?(string)
+
         pairs = []
         position = 0
 
