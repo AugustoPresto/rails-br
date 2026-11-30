@@ -20,6 +20,7 @@ module RailsBr
   autoload :CalendarDate, "rails_br/calendar_date"
   autoload :Holidays, "rails_br/holidays"
   autoload :BusinessDays, "rails_br/business_days"
+  autoload :ViaCEP, "rails_br/via_cep"
   autoload :TextInput, "rails_br/text_input"
   autoload :Locale, "rails_br/locale"
 end

@@ -7,6 +7,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 - `RailsBr::CEP`: validação de formato e máscara, com o validador `cep: true`.
+- `RailsBr::ViaCEP.lookup`: consulta de endereço por CEP no ViaCEP, sem novas dependências.
 - `RailsBr::Holidays`: feriados nacionais a partir de 2003, incluindo a Sexta-feira Santa, e a data da Páscoa.
 - `RailsBr::BusinessDays`: `business_day?`, `roll_forward`, `add` e `count`, nos calendários nacional e bancário,
   com datas extras.

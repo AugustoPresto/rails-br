@@ -47,6 +47,7 @@ usar os validadores ou os tipos de atributo.
 | CPF | `RailsBr::CPF` | Validar e formatar |
 | CNPJ | `RailsBr::CNPJ` | Validar e formatar, no formato numérico e no alfanumérico |
 | CEP | `RailsBr::CEP` | Validar o formato e aplicar a máscara |
+| Endereço por CEP | `RailsBr::ViaCEP` | Consultar o endereço no ViaCEP |
 | Chave Pix | `RailsBr::Pix::Key` | Detectar o tipo e validar (CPF, CNPJ, telefone, e-mail, chave aleatória) |
 | BR Code | `RailsBr::Pix::BRCode` | Ler, validar e gerar o "Pix copia e cola" |
 | Moeda | `RailsBr::Currency` | Ler e formatar valores em reais |
@@ -111,6 +112,47 @@ RailsBr::CEP.valid?("1001-000")  # => false
 A validação é só de **formato** (8 dígitos): os Correios não publicam dígito verificador nem faixas inválidas, então
 `00000-000` também passa. Formato válido não significa que o CEP existe. Guarde o CEP como texto, porque um número
 inteiro perde o zero à esquerda.
+
+### Consulta de endereço (ViaCEP)
+
+```ruby
+address = RailsBr::ViaCEP.lookup("01001-000")
+address.logradouro  # => "Praça da Sé"
+address.bairro      # => "Sé"
+address.localidade  # => "São Paulo"
+address.uf          # => "SP"
+
+RailsBr::ViaCEP.lookup("99999-999")  # => nil (não existe na base do ViaCEP)
+```
+
+É a única parte da gem que acessa a rede, e só quando você chama `lookup`: os validadores não fazem consultas.
+
+| Situação | Resultado |
+|---|---|
+| CEP em formato inválido | `RailsBr::InvalidValueError`, sem acessar a rede |
+| CEP não encontrado | `nil` |
+| Falha de rede, tempo esgotado, status diferente de 200 ou resposta inesperada | `RailsBr::ViaCEP::Error` |
+
+```ruby
+def address_for(zip_code)
+  Rails.cache.fetch(["viacep", zip_code], expires_in: 1.week, skip_nil: true) do
+    RailsBr::ViaCEP.lookup(zip_code, timeout: 2)&.to_h
+  end
+rescue RailsBr::ViaCEP::Error
+  nil # deixe a pessoa digitar o endereço
+end
+```
+
+O [ViaCEP](https://viacep.com.br/) é um serviço gratuito de terceiros, sem garantia de disponibilidade, e avisa que o
+uso massivo (como validar uma base inteira) pode bloquear o acesso por tempo indeterminado. Evite chamá-lo dentro de
+transações ou validações. O `timeout:` (padrão: 5 segundos) vale para cada etapa da conexão. Para usar outro cliente
+HTTP, ou um substituto nos testes, passe `http:` com um objeto que receba `(uri, timeout)` e devolva
+`[status, corpo]`:
+
+```ruby
+fake = ->(_uri, _timeout) { [200, '{"cep": "01001-000", "uf": "SP"}'] }
+RailsBr::ViaCEP.lookup("01001000", http: fake).uf  # => "SP"
+```
 
 ### Chave Pix
 
@@ -343,7 +385,8 @@ RailsBr::BusinessDays.add(Date.new(2026, 2, 13), 1, calendar: :banking,
 
 Todos os erros herdam de `RailsBr::Error`. Os métodos `valid?` nunca levantam exceção, e os `parse` de moeda e
 data devolvem `nil`. Os `parse!`, o `BRCode.static`, os `format` de moeda e data e os métodos do `InWords`, do
-`Holidays` e do `BusinessDays` levantam `RailsBr::InvalidValueError` com a descrição do problema.
+`Holidays` e do `BusinessDays` levantam `RailsBr::InvalidValueError` com a descrição do problema. Falhas na consulta ao ViaCEP
+levantam `RailsBr::ViaCEP::Error`.
 
 ## Compatibilidade
 
@@ -362,6 +405,7 @@ compatíveis:
 ## Fontes oficiais
 
 - Correios: [Tudo sobre CEP](https://www.correios.com.br/enviar/precisa-de-ajuda/tudo-sobre-cep)
+- ViaCEP: [documentação do serviço](https://viacep.com.br/)
 - Legislação federal sobre feriados: [Lei 662/1949](https://www.planalto.gov.br/ccivil_03/leis/l0662.htm),
   [Lei 6.802/1980](https://www.planalto.gov.br/ccivil_03/leis/l6802.htm),
   [Lei 9.093/1995](https://www.planalto.gov.br/ccivil_03/leis/l9093.htm),
@@ -387,10 +431,10 @@ ser mais nova.
 | 0.2.0 | Moeda (`BigDecimal`) e data: leitura e formatação, com tipos e validadores ActiveModel |
 | 0.3.0 | Formulários no padrão brasileiro e valores com mais de 2 casas decimais (`scale:`) |
 | 0.4.0 | Por extenso (números, valores e datas) |
-| 0.5.0 | CEP (máscara e formato), dias úteis e feriados |
+| 0.5.0 | CEP (formato e consulta no ViaCEP), dias úteis e feriados |
 | 0.6.0 | Boleto e linha digitável |
 
-Fora do escopo por enquanto: consultas a APIs externas (como ViaCEP), Pix dinâmico e integração com PSPs.
+Fora do escopo por enquanto: outras APIs externas, Pix dinâmico e integração com PSPs.
 
 ## Desenvolvimento
 
