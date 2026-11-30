@@ -5,6 +5,9 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- `RailsBr::InWords.number`: números inteiros por extenso, no masculino ou no feminino.
+
 ## [0.3.0] - 2026-11-26
 
 ### Adicionado

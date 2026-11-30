@@ -251,6 +251,20 @@ order.valid?  # => false, com "não é um valor em reais válido" no locale pt-B
   atributo: `attribute :unit_price, :br_currency, scale: 4`. Um valor já gravado com mais casas não impede
   atualizar o restante do registro.
 
+## Por extenso
+
+```ruby
+RailsBr::InWords.number(1_200)                    # => "mil e duzentos"
+RailsBr::InWords.number(1_892)                    # => "mil oitocentos e noventa e dois"
+RailsBr::InWords.number(-21)                      # => "menos vinte e um"
+RailsBr::InWords.number(2_000, gender: :female)   # => "duas mil"
+```
+
+- Aceita só `Integer`, até 999 trilhões. Outros valores levantam `RailsBr::InvalidValueError`.
+- O texto sai em minúsculas e sem vírgulas; 1000 é "mil".
+- A conjunção "e" liga centenas, dezenas e unidades. Entre os grupos de três algarismos, só antes do último,
+  quando ele é menor que 100 ou uma centena exata.
+
 ## Erros
 
 Todos os erros herdam de `RailsBr::Error`. Os métodos `valid?` nunca levantam exceção, e os `parse` de moeda e
