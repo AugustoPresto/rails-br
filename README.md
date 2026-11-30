@@ -258,9 +258,14 @@ RailsBr::InWords.number(1_200)                    # => "mil e duzentos"
 RailsBr::InWords.number(1_892)                    # => "mil oitocentos e noventa e dois"
 RailsBr::InWords.number(-21)                      # => "menos vinte e um"
 RailsBr::InWords.number(2_000, gender: :female)   # => "duas mil"
+
+RailsBr::InWords.currency(BigDecimal("1.50"))     # => "um real e cinquenta centavos"
+RailsBr::InWords.currency(1_000_000)              # => "um milhão de reais"
+RailsBr::InWords.currency(BigDecimal("0.05"))     # => "cinco centavos"
 ```
 
-- Aceita só `Integer`, até 999 trilhões. Outros valores levantam `RailsBr::InvalidValueError`.
+- `number` aceita só `Integer`; `currency`, `BigDecimal` ou `Integer` com até 2 casas, sem arredondar. O limite é
+  999 trilhões. Outros valores, inclusive `Float` e `nil`, levantam `RailsBr::InvalidValueError`.
 - O texto sai em minúsculas e sem vírgulas; 1000 é "mil".
 - A conjunção "e" liga centenas, dezenas e unidades. Entre os grupos de três algarismos, só antes do último,
   quando ele é menor que 100 ou uma centena exata.
