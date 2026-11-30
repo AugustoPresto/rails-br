@@ -52,6 +52,7 @@ usar os validadores ou os tipos de atributo.
 | Moeda | `RailsBr::Currency` | Ler e formatar valores em reais |
 | Data | `RailsBr::DateFormat` | Ler e formatar datas `dd/mm/aaaa` |
 | Por extenso | `RailsBr::InWords` | Escrever números, valores em reais e datas |
+| Feriados | `RailsBr::Holidays` | Listar e consultar os feriados nacionais |
 | ActiveModel | `cpf`, `cnpj`, `cep`, `pix_key`, `br_currency`, `br_date` | Validadores com mensagens em `pt-BR` e `en` |
 | Tipos | `:br_currency`, `:br_date` | Atributos que leem texto brasileiro, com validadores |
 
@@ -292,11 +293,31 @@ RailsBr::InWords.date(Date.new(2026, 1, 1))
 - A conjunção "e" liga centenas, dezenas e unidades. Entre os grupos de três algarismos, só antes do último,
   quando ele é menor que 100 ou uma centena exata.
 
+### Feriados nacionais
+
+```ruby
+RailsBr::Holidays.holiday?(Date.new(2026, 11, 20))  # => true
+RailsBr::Holidays.holiday?(Date.new(2026, 2, 17))   # => false (Carnaval não é feriado nacional)
+
+RailsBr::Holidays.of(2026).map { |h| [h.date.strftime("%d/%m"), h.name] }.first(2)
+# => [["01/01", "Confraternização Universal"], ["03/04", "Paixão de Cristo"]]
+
+RailsBr::Holidays.easter(2026)  # => #<Date 2026-04-05>
+```
+
+A lista segue a legislação federal: 1º/1, 21/4, 1º/5, 7/9, 2/11, 15/11 e 25/12 (Lei 662/1949, redação da Lei
+10.607/2002), 12/10 (Lei 6.802/1980) e 20/11 a partir de 2024 (Lei 14.759/2023). A **Sexta-feira Santa** também
+entra: a Lei 9.093/1995 a trata como feriado religioso declarado em lei municipal, mas o calendário do governo federal
+a lista como feriado nacional e os bancos não abrem.
+
+Os anos aceitos começam em 2003. Anos futuros seguem a lei vigente na versão instalada da gem. Feriados estaduais,
+municipais e pontos facultativos não estão incluídos.
+
 ## Erros
 
 Todos os erros herdam de `RailsBr::Error`. Os métodos `valid?` nunca levantam exceção, e os `parse` de moeda e
 data devolvem `nil`. Os `parse!`, o `BRCode.static`, os `format` de moeda e data e os métodos do `InWords`
-levantam `RailsBr::InvalidValueError` com a descrição do problema.
+e do `Holidays` levantam `RailsBr::InvalidValueError` com a descrição do problema.
 
 ## Compatibilidade
 
@@ -315,6 +336,11 @@ compatíveis:
 ## Fontes oficiais
 
 - Correios: [Tudo sobre CEP](https://www.correios.com.br/enviar/precisa-de-ajuda/tudo-sobre-cep)
+- Legislação federal sobre feriados: [Lei 662/1949](https://www.planalto.gov.br/ccivil_03/leis/l0662.htm),
+  [Lei 6.802/1980](https://www.planalto.gov.br/ccivil_03/leis/l6802.htm),
+  [Lei 9.093/1995](https://www.planalto.gov.br/ccivil_03/leis/l9093.htm),
+  [Lei 10.607/2002](https://www.planalto.gov.br/ccivil_03/leis/2002/l10607.htm) e
+  [Lei 14.759/2023](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14759.htm)
 - Receita Federal: [perguntas e respostas sobre o CNPJ alfanumérico](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf)
 - Banco Central:
   - [Manual de Padrões para Iniciação do Pix](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/II_ManualdePadroesparaIniciacaodoPix.pdf) (v2.10.0)
