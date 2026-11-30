@@ -19,6 +19,7 @@ module RailsBr
   autoload :InWords, "rails_br/in_words"
   autoload :CalendarDate, "rails_br/calendar_date"
   autoload :Holidays, "rails_br/holidays"
+  autoload :BusinessDays, "rails_br/business_days"
   autoload :TextInput, "rails_br/text_input"
   autoload :Locale, "rails_br/locale"
 end

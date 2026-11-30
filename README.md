@@ -53,6 +53,7 @@ usar os validadores ou os tipos de atributo.
 | Data | `RailsBr::DateFormat` | Ler e formatar datas `dd/mm/aaaa` |
 | Por extenso | `RailsBr::InWords` | Escrever números, valores em reais e datas |
 | Feriados | `RailsBr::Holidays` | Listar e consultar os feriados nacionais |
+| Dias úteis | `RailsBr::BusinessDays` | Conferir, somar e contar dias úteis (nacional ou bancário) |
 | ActiveModel | `cpf`, `cnpj`, `cep`, `pix_key`, `br_currency`, `br_date` | Validadores com mensagens em `pt-BR` e `en` |
 | Tipos | `:br_currency`, `:br_date` | Atributos que leem texto brasileiro, com validadores |
 
@@ -313,11 +314,36 @@ a lista como feriado nacional e os bancos não abrem.
 Os anos aceitos começam em 2003. Anos futuros seguem a lei vigente na versão instalada da gem. Feriados estaduais,
 municipais e pontos facultativos não estão incluídos.
 
+### Dias úteis
+
+```ruby
+RailsBr::BusinessDays.business_day?(Date.new(2026, 4, 3))    # => false (Sexta-feira Santa)
+RailsBr::BusinessDays.roll_forward(Date.new(2026, 11, 28))   # => #<Date 2026-11-30>
+RailsBr::BusinessDays.add(Date.new(2026, 4, 2), 1)           # => #<Date 2026-04-06>
+RailsBr::BusinessDays.count(Date.new(2026, 11, 30), Date.new(2026, 12, 4))  # => 4
+
+# Calendário bancário e feriados da sua cidade
+RailsBr::BusinessDays.add(Date.new(2026, 2, 13), 1, calendar: :banking,
+                                                   extra: [Date.new(2026, 2, 18)])
+# => #<Date 2026-02-19>
+```
+
+| Calendário | Não são dias úteis |
+|---|---|
+| `:national` (padrão) | Sábados, domingos e [feriados nacionais](#feriados-nacionais) |
+| `:banking` | Os mesmos, mais segunda e terça de Carnaval e Corpus Christi |
+
+- `roll_forward` devolve a própria data ou o próximo dia útil, como em um vencimento.
+- `add` não conta a data de partida e aceita números negativos. `count` exclui a primeira data e inclui a segunda.
+- `extra:` recebe outras datas não úteis, como feriados estaduais e municipais.
+- No `:banking`, a Quarta-feira de Cinzas e o último dia útil do ano contam como dias úteis. A resolução apenas
+  restringe o atendimento nesses dias, e boletos podem ter regras próprias.
+
 ## Erros
 
 Todos os erros herdam de `RailsBr::Error`. Os métodos `valid?` nunca levantam exceção, e os `parse` de moeda e
-data devolvem `nil`. Os `parse!`, o `BRCode.static`, os `format` de moeda e data e os métodos do `InWords`
-e do `Holidays` levantam `RailsBr::InvalidValueError` com a descrição do problema.
+data devolvem `nil`. Os `parse!`, o `BRCode.static`, os `format` de moeda e data e os métodos do `InWords`, do
+`Holidays` e do `BusinessDays` levantam `RailsBr::InvalidValueError` com a descrição do problema.
 
 ## Compatibilidade
 
@@ -341,6 +367,8 @@ compatíveis:
   [Lei 9.093/1995](https://www.planalto.gov.br/ccivil_03/leis/l9093.htm),
   [Lei 10.607/2002](https://www.planalto.gov.br/ccivil_03/leis/2002/l10607.htm) e
   [Lei 14.759/2023](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14759.htm)
+- Dias úteis no mercado financeiro: [Resolução CMN 4.880/2020](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20CMN&numero=4880)
+  e, antes de março de 2021, Resolução 2.932/2002
 - Receita Federal: [perguntas e respostas sobre o CNPJ alfanumérico](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf)
 - Banco Central:
   - [Manual de Padrões para Iniciação do Pix](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/II_ManualdePadroesparaIniciacaodoPix.pdf) (v2.10.0)
