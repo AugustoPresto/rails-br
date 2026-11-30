@@ -1,15 +1,31 @@
 #!/usr/bin/env bash
-# Testa a rails-br publicada em aplicações Rails reais.
+# Testa a rails-br em aplicações Rails reais: a versão publicada ou um .gem local.
 #
 #   ./run.sh              matriz completa (PostgreSQL, MySQL e Ruby sem Rails)
 #   ./run.sh 3.4 8.0      uma combinação, com PostgreSQL
 #   ./run.sh 3.4 8.0 mysql
 #   ./run.sh scale 3.4 8.0   carga de 1 milhão de registros
+#
+#   RAILS_BR_VERSION=0.4.0 ./run.sh                  outra versão publicada
+#   RAILS_BR_GEM=../rails-br-0.5.0.gem ./run.sh      um .gem ainda não publicado
+#
+# O caminho do .gem é relativo ao diretório de onde o script é chamado.
 set -uo pipefail
 cd "$(dirname "$0")"
 mkdir -p results
 
-VERSION="${RAILS_BR_VERSION:-0.3.0}"
+VERSION="${RAILS_BR_VERSION:-0.5.0}"
+
+# vendor/ entra na imagem: fica vazia quando a gem vem do RubyGems, para um
+# arquivo antigo nunca ser usado sem querer.
+vendor="$(mktemp -d)"
+if [ -n "${RAILS_BR_GEM:-}" ]; then
+  gem_file="$(cd "$OLDPWD" && realpath -e "$RAILS_BR_GEM")" || exit 1
+  VERSION="$(basename "$gem_file" .gem)"
+  VERSION="${VERSION#rails-br-}"
+  cp "$gem_file" "$vendor/rails-br-${VERSION}.gem"
+fi
+rm -rf vendor && mv "$vendor" vendor && chmod 755 vendor && touch vendor/.keep
 POSTGRES_MATRIX=("2.7 6.0" "2.7 6.1" "2.7 7.0" "2.7 7.1" "3.0 6.1" "3.0 7.0" "3.1 7.0" "3.1 7.1"
   "3.1 7.2" "3.2 7.1" "3.2 7.2" "3.2 8.0" "3.3 7.2" "3.3 8.0" "3.4 7.2" "3.4 8.0")
 MYSQL_MATRIX=("2.7 6.0" "3.1 7.0" "3.4 8.0")
@@ -44,8 +60,11 @@ run_combo() {
 
 run_pure() {
   local ruby="$1" log="results/pure-ruby$1.log"
-  if docker run --rm -v "$PWD/smoke.rb:/smoke.rb:ro" "ruby:$ruby" \
-    bash -c "gem install rails-br -v $VERSION --no-document && ruby /smoke.rb" > "$log" 2>&1; then
+  local source="rails-br -v $VERSION" local_gem="vendor/rails-br-${VERSION}.gem"
+  [ -f "$local_gem" ] && source="/vendor/rails-br-${VERSION}.gem"
+
+  if docker run --rm -v "$PWD/smoke.rb:/smoke.rb:ro" -v "$PWD/vendor:/vendor:ro" "ruby:$ruby" \
+    bash -c "gem install $source --no-document && ruby /smoke.rb" > "$log" 2>&1; then
     record "PASS sem Rails: $(grep '^OK' "$log")"
   else
     record "FAIL sem Rails ruby $ruby"

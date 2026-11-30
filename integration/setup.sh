@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Gera um app Rails novo, como um usuário faria, e instala a rails-br publicada.
+# Gera um app Rails novo, como um usuário faria, e instala a rails-br: a
+# publicada ou, se houver um .gem em /vendor, o conteúdo dele.
 set -euo pipefail
 
 older_than() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ] && [ "$1" != "$2" ]; }
@@ -27,9 +28,20 @@ BUNDLE_GEMFILE=/bootstrap/Gemfile bundle exec rails new app --database=postgresq
   --skip-action-cable --skip-webpack-install --skip-kamal --skip-solid --skip-thruster \
   --skip-ci --skip-brakeman --skip-rubocop
 
+# Um .gem local é desempacotado, e só os arquivos empacotados são usados.
+local_gem="/vendor/rails-br-${RAILS_BR_VERSION}.gem"
+if [ -f "$local_gem" ]; then
+  gem unpack "$local_gem" --target /rails-br
+  gem spec "$local_gem" --ruby > "/rails-br/rails-br-${RAILS_BR_VERSION}/rails-br.gemspec"
+fi
+
 cd /app
 {
-  echo "gem 'rails-br', '${RAILS_BR_VERSION}'"
+  if [ -f "$local_gem" ]; then
+    echo "gem 'rails-br', '${RAILS_BR_VERSION}', path: '/rails-br/rails-br-${RAILS_BR_VERSION}'"
+  else
+    echo "gem 'rails-br', '${RAILS_BR_VERSION}'"
+  fi
   echo "gem 'mysql2'"
   if older_than "${RAILS_VERSION}" "7.1"; then echo "gem 'concurrent-ruby', '< 1.3.5'"; fi
   # O minitest 6 é incompatível com o Rails < 7.2.
