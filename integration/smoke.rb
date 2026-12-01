@@ -23,8 +23,17 @@ check "CEP", RailsBr::CEP.new("01001000").formatted == "01001-000" && !RailsBr::
 check "feriados", RailsBr::Holidays.holiday?(Date.new(2026, 4, 3)) && RailsBr::Holidays.of(2026).size == 10
 check "dias úteis", RailsBr::BusinessDays.add(Date.new(2026, 4, 2), 1) == Date.new(2026, 4, 6)
 
+# O boleto de cobrança é o exemplo do manual do Santander; o de arrecadação foi calculado fora da gem.
+bank = RailsBr::Boleto.new("03399.02827 03356.661243 57800.201014 8 20460000027371")
+check "boleto de cobrança", bank.valid? && bank.amount == BigDecimal("273.71") &&
+                            bank.barcode == "03398204600000273719028203356661245780020101" &&
+                            bank.due_date(reference: Date.new(2003, 5, 1)) == Date.new(2003, 5, 15)
+collection = RailsBr::Boleto.new("836800000017500012345558555555555559555555555559")
+check "boleto de arrecadação", collection.type == :collection && collection.amount == BigDecimal("150") &&
+                               collection.barcode == "83680000001500012345555555555555555555555555"
+
 broken = "111\xFF444".dup.force_encoding(Encoding::UTF_8)
-check "codificação inválida", [RailsBr::CPF, RailsBr::CNPJ, RailsBr::CEP, RailsBr::Pix::Key,
+check "codificação inválida", [RailsBr::CPF, RailsBr::CNPJ, RailsBr::CEP, RailsBr::Boleto, RailsBr::Pix::Key,
                                RailsBr::Pix::BRCode].none? { |type| type.valid?(broken) }
 
 # Única consulta externa da suíte, com um CEP público (Praça da Sé).
@@ -34,7 +43,8 @@ check "ViaCEP", address && address.uf == "SP" && address.localidade == "São Pau
 # Primeiro uso simultâneo, em várias threads, de módulos carregados sob demanda.
 script = 'require "rails-br"; require "date"; 32.times.map { Thread.new { RailsBr::Pix::BRCode.valid?("x") || ' \
          '(RailsBr::CNPJ.valid?("11222333000181") && RailsBr::CEP.valid?("01001000") && ' \
-         'RailsBr::BusinessDays.business_day?(Date.new(2026, 4, 6))) } }.each { |t| abort "thread" unless t.value }'
+         'RailsBr::BusinessDays.business_day?(Date.new(2026, 4, 6)) && ' \
+         'RailsBr::Boleto.new("836800000017500012345558555555555559555555555559").valid?) } }.each { |t| abort "thread" unless t.value }'
 check "autoload concorrente", 20.times.all? { system(RbConfig.ruby, "-e", script) }
 
 puts "OK ruby #{RUBY_VERSION} rails-br #{RailsBr::VERSION}"
