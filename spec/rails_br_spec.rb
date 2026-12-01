@@ -14,6 +14,18 @@ RSpec.describe RailsBr do
     expect(Numeric.instance_methods).not_to include(:to_currency, :por_extenso)
   end
 
+  # Num processo novo, sem nada carregado por outros testes.
+  it "permite carregar só o boleto, num Ruby puro" do
+    script = <<~RUBY
+      require "rails_br/boleto"
+      exit RailsBr::Boleto.new(ARGV.first).due_date.is_a?(Date)
+    RUBY
+    lib = File.expand_path("../lib", __dir__)
+
+    expect(system({ "RUBYOPT" => nil }, RbConfig.ruby, "-I", lib, "-e", script,
+                  BoletoSamples::SANTANDER_LINE)).to be(true)
+  end
+
   it "só carrega o Railtie quando o Rails está presente" do
     if defined?(Rails::Railtie)
       expect(RailsBr::Railtie.ancestors).to include(Rails::Railtie)
