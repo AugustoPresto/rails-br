@@ -7,14 +7,14 @@
 #   ./run.sh scale 3.4 8.0   carga de 1 milhão de registros
 #
 #   RAILS_BR_VERSION=0.4.0 ./run.sh                  outra versão publicada
-#   RAILS_BR_GEM=../rails-br-0.6.0.gem ./run.sh      um .gem ainda não publicado
+#   RAILS_BR_GEM=../rails-br-0.7.0.gem ./run.sh      um .gem ainda não publicado
 #
 # O caminho do .gem é relativo ao diretório de onde o script é chamado.
 set -uo pipefail
 cd "$(dirname "$0")"
 mkdir -p results
 
-VERSION="${RAILS_BR_VERSION:-0.6.0}"
+VERSION="${RAILS_BR_VERSION:-0.7.0}"
 
 # vendor/ entra na imagem: fica vazia quando a gem vem do RubyGems, para um
 # arquivo antigo nunca ser usado sem querer.
