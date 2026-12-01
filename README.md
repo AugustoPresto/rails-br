@@ -305,13 +305,13 @@ order.valid?  # => false, com "não é um valor em reais válido" no locale pt-B
 - Texto inválido vira `nil`, então **use sempre os validadores**: eles examinam o valor digitado, e `allow_nil` ou
   `allow_blank` não escondem o erro. Com `presence: true`, um texto inválido acusa também o campo em branco.
 - Texto é sempre lido no padrão brasileiro, inclusive em consultas: `where(due_on: "31/12/2026")` funciona, mas
-  `where(due_on: "2026-12-31")` não. Prefira passar um `Date`.
+  `where(due_on: "2026-12-31")` não. Veja [como consultar com texto digitado](#consultas-com-texto-digitado).
 - No Rails, `text_field`, `search_field`, `telephone_field` e `hidden_field` mostram esses atributos no padrão
   brasileiro (`1.234,56` e `31/12/2026`), inclusive ao editar um registro salvo. Para usar outro texto, informe
   `value:`.
 - `<input type="date">` (`date_field`) envia `aaaa-mm-dd`, que o `:br_date` rejeita. Use `text_field`.
-- Em JSON, os valores continuam no padrão do Rails (`"1234.5"`, `"2026-01-05"`); formate com
-  `RailsBr::Currency.format` e `RailsBr::DateFormat.format` se a API receber de volta texto brasileiro.
+- Em JSON, os valores continuam no padrão do Rails (`"1234.5"`, `"2026-01-05"`), que os tipos não leem de volta.
+  Veja [JSON no padrão brasileiro](#json-no-padrão-brasileiro).
 - Na migração, defina a precisão da coluna (por exemplo `precision: 10, scale: 2`).
 - São aceitas 2 casas decimais. Para colunas mais precisas (preço unitário, cotação), declare a mesma escala no
   atributo: `attribute :unit_price, :br_currency, scale: 4`. Um valor já gravado com mais casas não impede
@@ -369,6 +369,63 @@ Order.where(id: 1).update_all(RailsBr::Types.check!(Order, price: "12,50"))
 
 A checagem não é automática: em parte das versões do Rails, o texto já chega como `nil` ao tipo, e a gem não altera o
 ActiveRecord. Ela olha só os atributos com tipos `:br_*` e ignora valores em branco.
+
+### Consultas com texto digitado
+
+Numa consulta, um valor ou data que não pode ser lido vira `nil`: `where(due_on: "2026-12-31")` procura
+`due_on IS NULL` ou `= NULL`, sem acusar nada. Quando o texto vem de quem usa o sistema, converta antes com `parse!`:
+
+```ruby
+def index
+  @orders = Order.all
+  return if params[:due_on].blank?
+
+  @orders = @orders.where(due_on: RailsBr::DateFormat.parse!(params[:due_on]))
+rescue RailsBr::InvalidValueError => e
+  @orders = Order.none
+  flash.now[:alert] = e.message
+end
+```
+
+Para valores, use `RailsBr::Currency.parse!`.
+
+### JSON no padrão brasileiro
+
+Se a API precisa receber de volta o que enviou, formate na saída:
+
+```ruby
+class Order < ApplicationRecord
+  attribute :price, :br_currency
+  attribute :due_on, :br_date
+
+  def as_br_json
+    as_json.merge(
+      "price" => price && RailsBr::Currency.format(price),
+      "due_on" => due_on && RailsBr::DateFormat.format(due_on)
+    )
+  end
+end
+
+order = Order.new(price: "1.234,50", due_on: "05/01/2026")
+order.as_br_json.values_at("price", "due_on")  # => ["R$ 1.234,50", "05/01/2026"]
+```
+
+Em atributos com `scale:`, passe a mesma escala a `Currency.format`.
+
+### Dados antigos inválidos
+
+Como em qualquer validação do Rails, um CPF inválido já gravado impede atualizar **qualquer** campo do registro. Para
+cobrar só o que for alterado:
+
+```ruby
+validates :cpf, cpf: true, if: :cpf_changed?
+```
+
+Para encontrar e corrigir o que está no banco:
+
+```ruby
+Customer.where.not(cpf: [nil, ""]).find_each.reject { |customer| RailsBr::CPF.valid?(customer.cpf) }
+```
 
 ### Por extenso
 

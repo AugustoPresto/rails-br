@@ -10,6 +10,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
   validador acusar.
 - `RailsBr::Types.check!`: confere as linhas antes de `insert_all`, `upsert_all` ou `update_all`, que gravam `NULL`
   no lugar de valores e datas inválidos.
+- README: consultas com texto digitado, JSON no padrão brasileiro e dados antigos inválidos.
 
 ## [0.6.0] - 2026-12-01
 
