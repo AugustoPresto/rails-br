@@ -352,6 +352,24 @@ Customer.where.not(cpf: nil).find_each do |customer|
 end
 ```
 
+### Gravação em lote
+
+`insert_all`, `upsert_all`, `update_all` e `update_column` pulam as validações do Rails. Um valor ou uma data que não
+pode ser lido vira **`NULL`, sem aviso**, e um documento inválido é gravado como está. Confira antes com
+`RailsBr::Types.check!`, que devolve as próprias linhas ou levanta `RailsBr::InvalidValueError`:
+
+```ruby
+rows = [{ price: "R$ 10,00", due_on: "31/12/2026" }, { price: "10.00", due_on: "31/02/2026" }]
+
+Order.insert_all(RailsBr::Types.check!(Order, rows))
+# RailsBr::InvalidValueError: valores inválidos: linha 2, price: "10.00"; linha 2, due_on: "31/02/2026"
+
+Order.where(id: 1).update_all(RailsBr::Types.check!(Order, price: "12,50"))
+```
+
+A checagem não é automática: em parte das versões do Rails, o texto já chega como `nil` ao tipo, e a gem não altera o
+ActiveRecord. Ela olha só os atributos com tipos `:br_*` e ignora valores em branco.
+
 ### Por extenso
 
 ```ruby

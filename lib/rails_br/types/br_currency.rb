@@ -55,6 +55,12 @@ module RailsBr
         cast(value)
       end
 
+      # @api private
+      # @return [Boolean] se um valor preenchido não pode ser lido
+      def unreadable?(value)
+        cast(value).nil?
+      end
+
       private
 
       def cast_value(value)
