@@ -8,6 +8,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 ### Adicionado
 - Tipos `:br_cpf`, `:br_cnpj` e `:br_cep`: gravam e consultam o documento sem máscara, mantendo o texto inválido para o
   validador acusar.
+- `RailsBr::Types.check!`: confere as linhas antes de `insert_all`, `upsert_all` ou `update_all`, que gravam `NULL`
+  no lugar de valores e datas inválidos.
 
 ## [0.6.0] - 2026-12-01
 

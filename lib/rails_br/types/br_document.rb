@@ -47,6 +47,12 @@ module RailsBr
         cast(value)
       end
 
+      # @api private
+      # @return [Boolean] se um valor preenchido não é um documento válido
+      def unreadable?(value)
+        !document_class.valid?(value)
+      end
+
       private
 
       def cast_value(value)
