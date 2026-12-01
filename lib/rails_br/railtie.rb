@@ -12,7 +12,7 @@ module RailsBr
       require "rails_br/validators" if defined?(ActiveModel)
     end
 
-    # Registra os tipos `:br_currency` e `:br_date`.
+    # Registra os tipos `:br_*`.
     initializer "rails_br.types" do
       require "rails_br/types" if defined?(ActiveModel)
     end
