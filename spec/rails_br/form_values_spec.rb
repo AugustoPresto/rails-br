@@ -134,4 +134,33 @@ RSpec.describe "RailsBr::FormValues", if: defined?(ActionView) && defined?(SQLit
 
     expect(shown(form, :price)).to eq("1.5")
   end
+
+  describe "tipos de documento" do
+    let(:person) do
+      Class.new(model) do
+        attribute :document, :br_cpf
+        attribute :zip_code, :br_cep
+
+        def self.name
+          "Order"
+        end
+      end
+    end
+
+    before do
+      ActiveRecord::Base.connection.add_column(:orders, :document, :string)
+      ActiveRecord::Base.connection.add_column(:orders, :zip_code, :string)
+    end
+
+    it "mostra com máscara um registro salvo" do
+      id = person.create!(document: "11144477735", zip_code: "01001000").id
+      record = person.find(id)
+
+      expect([shown(record, :document), shown(record, :zip_code)]).to eq(["111.444.777-35", "01001-000"])
+    end
+
+    it "mostra o texto inválido como foi digitado" do
+      expect(shown(person.new(document: "123.4"), :document)).to eq("123.4")
+    end
+  end
 end

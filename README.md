@@ -58,7 +58,7 @@ usar os validadores ou os tipos de atributo.
 | Dias úteis | `RailsBr::BusinessDays` | Conferir, somar e contar dias úteis (nacional ou bancário) |
 | Boleto | `RailsBr::Boleto` | Ler e validar cobrança e arrecadação, pela linha digitável ou pelo código de barras |
 | ActiveModel | `cpf`, `cnpj`, `cep`, `boleto`, `pix_key`, `br_currency`, `br_date` | Validadores com mensagens em `pt-BR` e `en` |
-| Tipos | `:br_currency`, `:br_date` | Atributos que leem texto brasileiro, com validadores |
+| Tipos | `:br_currency`, `:br_date`, `:br_cpf`, `:br_cnpj`, `:br_cep` | Atributos que leem texto brasileiro e gravam padronizado |
 
 Todas as classes são carregadas sob demanda: `require "rails_br"` registra tudo, e cada módulo só é lido do
 disco no primeiro uso.
@@ -316,6 +316,41 @@ order.valid?  # => false, com "não é um valor em reais válido" no locale pt-B
 - São aceitas 2 casas decimais. Para colunas mais precisas (preço unitário, cotação), declare a mesma escala no
   atributo: `attribute :unit_price, :br_currency, scale: 4`. Um valor já gravado com mais casas não impede
   atualizar o restante do registro.
+
+### Atributos `:br_cpf`, `:br_cnpj` e `:br_cep`
+
+Gravam o documento **sem máscara**, para o mesmo CPF não ficar salvo de dois jeitos.
+
+```ruby
+class Customer < ApplicationRecord
+  attribute :cpf, :br_cpf
+  attribute :zip_code, :br_cep
+
+  validates :cpf, cpf: true, uniqueness: { allow_blank: true }
+  validates :zip_code, cep: true
+end
+
+customer = Customer.new(cpf: "111.444.777-35", zip_code: "01001-000")
+customer.cpf       # => "11144477735"
+customer.zip_code  # => "01001000"
+
+Customer.where(cpf: "111.444.777-35")  # consulta por "11144477735"
+
+Customer.new(cpf: "123.4").cpf  # => "123.4" (inválido: fica como foi digitado)
+```
+
+- Use colunas de texto e **mantenha os validadores**: o tipo normaliza, mas não recusa.
+- A normalização vale também em `insert_all`, `update_all` e nas consultas. No CNPJ, as letras ficam maiúsculas.
+- Nos campos de texto do Rails, o documento válido aparece com máscara.
+- **Antes de adotar numa tabela com dados**, converta o que já está salvo com máscara. O valor antigo é lido como está,
+  mas as consultas passam a procurar sem máscara e não o encontram:
+
+```ruby
+Customer.where.not(cpf: nil).find_each do |customer|
+  document = RailsBr::CPF.new(customer.cpf)
+  customer.update_column(:cpf, document.digits) if document.valid?
+end
+```
 
 ### Por extenso
 
