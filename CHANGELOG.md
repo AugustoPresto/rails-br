@@ -5,6 +5,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.7.0] - 2026-12-01
+
 ### Adicionado
 - Tipos `:br_cpf`, `:br_cnpj` e `:br_cep`: gravam e consultam o documento sem máscara, mantendo o texto inválido para o
   validador acusar.
