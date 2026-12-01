@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 require "bigdecimal"
-require_relative "../error"
-require_relative "check_digit"
+require_relative "layout"
 
 module RailsBr
   class Boleto
@@ -12,8 +11,7 @@ module RailsBr
     # dados em 5 campos, com um dígito módulo 10 nos 3 primeiros.
     #
     # @api private
-    class BankLayout
-      BARCODE_LENGTH = 44
+    class BankLayout < Layout
       LINE_LENGTH = 47
       # Código da moeda do real.
       REAL = "9"
@@ -24,39 +22,19 @@ module RailsBr
       # @return [BankLayout]
       # @raise [InvalidValueError]
       def self.read(digits)
-        case digits.length
-        when BARCODE_LENGTH then new(digits)
-        when LINE_LENGTH then new(barcode_from(digits))
-        else raise InvalidValueError, "o boleto deve ter #{BARCODE_LENGTH} ou #{LINE_LENGTH} dígitos"
-        end
+        new(digits.length == LINE_LENGTH ? barcode_from(digits) : digits)
       end
 
       def self.barcode_from(line)
         first, second, third = LINE_FIELDS.each_with_index.map do |(start, size), index|
-          field(line, start, size, index + 1)
+          field = line[start, size]
+          checked_field(field, line[start + size], CheckDigit.mod10(field), index + 1)
         end
 
         # banco e moeda, dígito geral, fator e valor, campo livre
         "#{first[0, 4]}#{line[32, 15]}#{first[4, 5]}#{second}#{third}"
       end
-
-      def self.field(line, start, size, number)
-        digits = line[start, size]
-        return digits if CheckDigit.mod10(digits) == line[start + size]
-
-        raise InvalidValueError, "o dígito verificador do campo #{number} não confere"
-      end
-      private_class_method :barcode_from, :field
-
-      attr_reader :barcode
-
-      def initialize(barcode)
-        expected = CheckDigit.bank("#{barcode[0, 4]}#{barcode[5, 39]}")
-        raise InvalidValueError, "o dígito verificador geral não confere" unless barcode[4] == expected
-
-        @barcode = barcode.dup.freeze
-        freeze
-      end
+      private_class_method :barcode_from
 
       def type
         :bank
@@ -75,10 +53,7 @@ module RailsBr
       end
 
       def amount
-        cents = barcode[9, 10].to_i
-        return if cents.zero? || currency_code != REAL
-
-        BigDecimal(cents) / 100
+        reais(barcode[9, 10]) if currency_code == REAL
       end
 
       def free_field
@@ -92,6 +67,10 @@ module RailsBr
       end
 
       private
+
+      def check!
+        check_general_digit(barcode[4], CheckDigit.bank("#{barcode[0, 4]}#{barcode[5, 39]}"))
+      end
 
       # Os 3 primeiros campos levam o dígito e um ponto depois do 5º algarismo.
       def printed_field(part)

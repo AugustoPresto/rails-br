@@ -31,6 +31,18 @@ module RailsBr
         (digit > 9 ? 1 : digit).to_s
       end
 
+      # Módulo 11 da arrecadação: pesos de 2 a 9; os restos 0 e 1 resultam em 0,
+      # e o resto 10, em 1 (FEBRABAN, layout v08, seções 9 e 10).
+      #
+      # @param digits [String]
+      # @return [String]
+      def self.mod11(digits)
+        remainder = weighted_sum(digits) % 11
+        return "0" if remainder < 2
+
+        (11 - remainder).to_s
+      end
+
       def self.weighted_sum(digits)
         digits.reverse.each_char.with_index.sum { |char, index| char.to_i * (2 + (index % 8)) }
       end
