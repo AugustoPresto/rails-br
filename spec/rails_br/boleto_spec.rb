@@ -54,9 +54,10 @@ RSpec.describe RailsBr::Boleto do
       "0339902827O335666124357800201014820460000027371" => "o boleto deve ter apenas dígitos",
       "０３３９９" => "o boleto deve ter apenas dígitos",
       "0339/9028" => "o boleto deve ter apenas dígitos",
-      "1" * 43 => "o boleto deve ter 44 ou 47 dígitos",
-      "1" * 46 => "o boleto deve ter 44 ou 47 dígitos",
-      "1" * 49 => "o boleto deve ter 44 ou 47 dígitos",
+      "1" * 43 => "o boleto deve ter 44, 47 ou 48 dígitos",
+      "1" * 46 => "o boleto deve ter 44, 47 ou 48 dígitos",
+      "1" * 49 => "o boleto deve ter 44, 47 ou 48 dígitos",
+      "1" * 48 => "a linha de 48 dígitos é de arrecadação e começa com 8",
       "0" * 44 => "o dígito verificador geral não confere"
     }.each do |value, reason|
       it "rejeita #{value.inspect}: #{reason}" do
@@ -145,15 +146,23 @@ RSpec.describe RailsBr::Boleto do
     subject(:boleto) { described_class.new("123") }
 
     it "não devolve dados" do
-      readers = %i[type barcode digitable_line bank_code currency_code free_field amount due_date]
+      readers = %i[type barcode digitable_line bank_code currency_code segment company_id free_field amount due_date]
 
       expect(readers.map { |reader| boleto.public_send(reader) }).to all(be_nil)
-      expect(boleto.bank?).to be(false)
+      expect([boleto.bank?, boleto.collection?]).to eq([false, false])
     end
 
     it "levanta InvalidValueError no parse!, com o motivo" do
       expect { described_class.parse!("123") }
-        .to raise_error(RailsBr::InvalidValueError, "Boleto inválido: o boleto deve ter 44 ou 47 dígitos")
+        .to raise_error(RailsBr::InvalidValueError, "Boleto inválido: o boleto deve ter 44, 47 ou 48 dígitos")
+    end
+  end
+
+  describe "como boleto de cobrança" do
+    it "não tem dados de arrecadação" do
+      boleto = described_class.new(line)
+
+      expect([boleto.segment, boleto.company_id, boleto.collection?]).to eq([nil, nil, false])
     end
   end
 

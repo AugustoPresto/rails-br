@@ -8,6 +8,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 ### Adicionado
 - `RailsBr::Boleto`: leitura e validação do boleto de cobrança, pelo código de barras ou pela linha digitável, com
   conversão entre os dois, banco, valor e vencimento.
+- `RailsBr::Boleto` lê também o boleto de arrecadação (contas de consumo e tributos), com segmento, valor e
+  identificação da empresa.
 
 ## [0.5.0] - 2026-11-30
 

@@ -31,4 +31,27 @@ module BoletoSamples
     fields = [barcode[0, 4] + barcode[19, 5], barcode[24, 10], barcode[34, 10]]
     "#{fields.map { |field| "#{field}#{mod10(field)}" }.join}#{barcode[4]}#{barcode[5, 14]}"
   end
+
+  def self.mod11(digits)
+    weights = [2, 3, 4, 5, 6, 7, 8, 9].cycle
+    rest = digits.reverse.each_char.sum { |char| char.to_i * weights.next } % 11
+    { 0 => 0, 1 => 0, 10 => 1 }.fetch(rest, 11 - rest)
+  end
+
+  # Identificadores 6 e 7 usam o módulo 10; 8 e 9, o módulo 11.
+  def self.collection_digit(identifier, digits)
+    %w[6 7].include?(identifier) ? mod10(digits) : mod11(digits)
+  end
+
+  # @return [String] um código de barras de arrecadação com o dígito geral correto
+  def self.collection_barcode(segment: "3", identifier: "6", amount: "00000015000", rest: "1234#{'5' * 25}")
+    head = "8#{segment}#{identifier}"
+    tail = "#{amount}#{rest}"
+    "#{head}#{collection_digit(identifier, head + tail)}#{tail}"
+  end
+
+  # @return [String] os 48 dígitos da linha de um código de barras de arrecadação
+  def self.collection_line(barcode)
+    barcode.scan(/\d{11}/).map { |field| "#{field}#{collection_digit(barcode[2], field)}" }.join
+  end
 end
