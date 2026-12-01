@@ -19,6 +19,15 @@ class NewFeaturesTest < ActionDispatch::IntegrationTest
     validates :bank_slip, boleto: { type: :bank }
   end
 
+  class TypedCustomer < ApplicationRecord
+    self.table_name = "customers"
+
+    attribute :cpf, :br_cpf
+    attribute :cnpj, :br_cnpj
+
+    validates :cpf, cpf: true
+  end
+
   # Exemplo do manual do Santander e um boleto de arrecadação calculado fora da gem.
   BANK_LINE = "03399.02827 03356.661243 57800.201014 8 20460000027371"
   COLLECTION_LINE = "836800000017500012345558555555555559555555555559"
@@ -56,6 +65,31 @@ class NewFeaturesTest < ActionDispatch::IntegrationTest
     assert_equal due_on, order.due_on
     assert RailsBr::BusinessDays.business_day?(RailsBr::BusinessDays.roll_forward(order.due_on, calendar: :banking),
                                                calendar: :banking)
+  end
+
+  test "os tipos de documento gravam e consultam sem máscara no banco real" do
+    TypedCustomer.create!(name: "a", cpf: "111.444.777-35", cnpj: "12.abc.345/01de-35")
+    TypedCustomer.insert_all([{ name: "b", cpf: "529.982.247-25" }])
+
+    stored = TypedCustomer.connection.select_values("SELECT cpf FROM customers WHERE name IN ('a', 'b') ORDER BY name")
+    assert_equal %w[11144477735 52998224725], stored
+    assert_equal "a", TypedCustomer.find_by!(cpf: "11144477735").name
+    assert_equal "a", TypedCustomer.find_by!(cnpj: "12ABC34501DE35").name
+    assert_equal 1, TypedCustomer.where(cpf: "529.982.247-25").update_all(cpf: "123.456.789-09")
+    assert TypedCustomer.exists?(cpf: "12345678909")
+    refute TypedCustomer.new(name: "c", cpf: "123").valid?
+  end
+
+  test "a checagem em lote impede gravar NULL no lugar de texto inválido" do
+    rows = [{ amount: "10,00", due_on: "31/12/2026" }, { amount: "10.00", due_on: "31/02/2026" }]
+    before = Order.count
+
+    error = assert_raises(RailsBr::InvalidValueError) { Order.insert_all(RailsBr::Types.check!(Order, rows)) }
+    assert_includes error.message, "linha 2, amount"
+    assert_equal before, Order.count
+
+    Order.insert_all(RailsBr::Types.check!(Order, rows.first(1)))
+    assert_equal before + 1, Order.count
   end
 
   test "valores lidos do banco funcionam no extenso e nos dias úteis" do
