@@ -11,7 +11,7 @@ Helpers brasileiros para Ruby e Rails: **CPF**, **CNPJ** (inclusive o alfanumér
 **dias úteis** e **boleto** (linha digitável e código de barras).
 Sucessora moderna da [Brazilian Rails](https://github.com/tapajos/brazilian-rails), arquivada desde 2018.
 
-> **Status:** versão 0.6.0. A API pode mudar até a 1.0, seguindo o [SemVer](https://semver.org/lang/pt-BR/).
+> **Status:** versão 0.7.0. A API pode mudar até a 1.0, seguindo o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## Por que esta gem
 
@@ -29,7 +29,7 @@ Sucessora moderna da [Brazilian Rails](https://github.com/tapajos/brazilian-rail
 Adicione ao `Gemfile` e rode `bundle install`:
 
 ```ruby
-gem "rails-br", "~> 0.6"
+gem "rails-br", "~> 0.7"
 ```
 
 Ou instale diretamente:
@@ -598,6 +598,7 @@ ser mais nova.
 | 0.4.0 | Por extenso (números, valores e datas) |
 | 0.5.0 | CEP (formato e consulta no ViaCEP), dias úteis e feriados |
 | 0.6.0 | Boleto e linha digitável |
+| 0.7.0 | Tipos de documento, checagem antes de gravar em lote e receitas de uso |
 
 Fora do escopo por enquanto: outras APIs externas, Pix dinâmico e integração com PSPs.
 
