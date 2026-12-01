@@ -10,6 +10,19 @@ class NewFeaturesTest < ActionDispatch::IntegrationTest
     validates :cep, cep: true
   end
 
+  class Payment
+    include ActiveModel::Model
+
+    attr_accessor :slip, :bank_slip
+
+    validates :slip, boleto: true
+    validates :bank_slip, boleto: { type: :bank }
+  end
+
+  # Exemplo do manual do Santander e um boleto de arrecadação calculado fora da gem.
+  BANK_LINE = "03399.02827 03356.661243 57800.201014 8 20460000027371"
+  COLLECTION_LINE = "836800000017500012345558555555555559555555555559"
+
   BROKEN = "111\xFF444".dup.force_encoding(Encoding::UTF_8).freeze
 
   test "o validador de CEP é registrado pelo Railtie, com mensagem em pt-BR" do
@@ -20,6 +33,29 @@ class NewFeaturesTest < ActionDispatch::IntegrationTest
       assert_equal ["não é um CEP válido"], address.errors[:cep]
     end
     assert Address.new(cep: "01001-000").valid?
+  end
+
+  test "o validador de boleto é registrado pelo Railtie, com mensagem em pt-BR" do
+    assert Payment.new(slip: COLLECTION_LINE, bank_slip: BANK_LINE).valid?
+
+    I18n.with_locale(:"pt-BR") do
+      payment = Payment.new(slip: BANK_LINE.sub("273", "274"), bank_slip: COLLECTION_LINE)
+
+      refute payment.valid?
+      assert_equal ["não é um boleto válido"], payment.errors[:slip]
+      assert_equal ["não é um boleto válido"], payment.errors[:bank_slip]
+    end
+  end
+
+  test "o valor do boleto é gravado e relido sem perda, e o vencimento serve aos dias úteis" do
+    boleto = RailsBr::Boleto.parse!(BANK_LINE)
+    due_on = boleto.due_date(reference: Date.current)
+    order = Order.find(Order.create!(amount: boleto.amount, due_on: due_on).id)
+
+    assert_equal BigDecimal("273.71"), order.amount
+    assert_equal due_on, order.due_on
+    assert RailsBr::BusinessDays.business_day?(RailsBr::BusinessDays.roll_forward(order.due_on, calendar: :banking),
+                                               calendar: :banking)
   end
 
   test "valores lidos do banco funcionam no extenso e nos dias úteis" do
@@ -41,6 +77,7 @@ class NewFeaturesTest < ActionDispatch::IntegrationTest
       assert_equal 1, customer.errors[attribute].size, attribute.to_s
     end
     refute Address.new(cep: BROKEN).valid?
+    refute Payment.new(slip: BROKEN).valid?
   end
 
   # O Rails recusa os parâmetros antes de chegar ao model. Até o 7.0, o teste
