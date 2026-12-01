@@ -2,7 +2,7 @@
 
 # Extensões do ActiveModel fornecidas pela gem rails-br.
 module ActiveModel
-  # Validadores: `cpf`, `cnpj`, `cep` e `pix_key`.
+  # Validadores: `cpf`, `cnpj`, `cep`, `boleto` e `pix_key`.
   module Validations
     # Valida o formato de um CEP, sem consultar se ele existe. Valores em branco
     # são ignorados; combine com `presence: true` para torná-lo obrigatório.

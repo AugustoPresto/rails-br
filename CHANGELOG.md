@@ -10,6 +10,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
   conversão entre os dois, banco, valor e vencimento.
 - `RailsBr::Boleto` lê também o boleto de arrecadação (contas de consumo e tributos), com segmento, valor e
   identificação da empresa.
+- Validador `boleto: true`, com a opção `type:` para aceitar só cobrança ou só arrecadação.
 
 ## [0.5.0] - 2026-11-30
 

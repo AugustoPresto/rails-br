@@ -7,8 +7,8 @@
 ![Rails](https://img.shields.io/badge/rails-%E2%89%A5%206.0%20(opcional)-red.svg)
 
 Helpers brasileiros para Ruby e Rails: **CPF**, **CNPJ** (inclusive o alfanumérico), **Pix** (chaves e BR Code),
-**moeda**, **data**, **por extenso**, **CEP** (com consulta no ViaCEP), **feriados** e
-**dias úteis**.
+**moeda**, **data**, **por extenso**, **CEP** (com consulta no ViaCEP), **feriados**,
+**dias úteis** e **boleto** (linha digitável e código de barras).
 Sucessora moderna da [Brazilian Rails](https://github.com/tapajos/brazilian-rails), arquivada desde 2018.
 
 > **Status:** versão 0.5.0. A API pode mudar até a 1.0, seguindo o [SemVer](https://semver.org/lang/pt-BR/).
@@ -56,7 +56,8 @@ usar os validadores ou os tipos de atributo.
 | Por extenso | `RailsBr::InWords` | Escrever números, valores em reais e datas |
 | Feriados | `RailsBr::Holidays` | Listar e consultar os feriados nacionais |
 | Dias úteis | `RailsBr::BusinessDays` | Conferir, somar e contar dias úteis (nacional ou bancário) |
-| ActiveModel | `cpf`, `cnpj`, `cep`, `pix_key`, `br_currency`, `br_date` | Validadores com mensagens em `pt-BR` e `en` |
+| Boleto | `RailsBr::Boleto` | Ler e validar cobrança e arrecadação, pela linha digitável ou pelo código de barras |
+| ActiveModel | `cpf`, `cnpj`, `cep`, `boleto`, `pix_key`, `br_currency`, `br_date` | Validadores com mensagens em `pt-BR` e `en` |
 | Tipos | `:br_currency`, `:br_date` | Atributos que leem texto brasileiro, com validadores |
 
 Todas as classes são carregadas sob demanda: `require "rails_br"` registra tudo, e cada módulo só é lido do
@@ -265,6 +266,8 @@ class Company < ApplicationRecord
   validates :cnpj, presence: true, cnpj: true
   validates :zip_code, cep: true
   validates :pix_key, presence: true, pix_key: true
+  validates :payment_slip, boleto: true                       # cobrança ou arrecadação
+  validates :supplier_slip, boleto: { type: :bank }           # só cobrança
 end
 ```
 
@@ -273,7 +276,7 @@ No Rails, os validadores e as traduções (`pt-BR` e `en`) são carregados autom
 `presence: true` para exigir o campo.
 
 As mensagens ficam em `errors.messages.invalid_cpf`, `invalid_cnpj`, `invalid_cep`,
-`invalid_pix_key`, `invalid_br_currency` e `invalid_br_date`, e podem ser sobrescritas no `config/locales` da sua aplicação
+`invalid_boleto`, `invalid_pix_key`, `invalid_br_currency` e `invalid_br_date`, e podem ser sobrescritas no `config/locales` da sua aplicação
 ou com `message:`. As mensagens padrão do Rails em português (como a do `presence`) não fazem parte desta gem:
 use, por exemplo, a `rails-i18n`.
 
@@ -382,11 +385,54 @@ RailsBr::BusinessDays.add(Date.new(2026, 2, 13), 1, calendar: :banking,
 - No `:banking`, a Quarta-feira de Cinzas e o último dia útil do ano contam como dias úteis. A resolução apenas
   restringe o atendimento nesses dias, e boletos podem ter regras próprias.
 
+### Boleto
+
+```ruby
+boleto = RailsBr::Boleto.new("03399.02827 03356.661243 57800.201014 8 20460000027371")
+boleto.valid?       # => true (confere todos os dígitos verificadores)
+boleto.type         # => :bank
+boleto.bank_code    # => "033"
+boleto.amount       # => BigDecimal("273.71")
+boleto.barcode      # => "03398204600000273719028203356661245780020101"
+boleto.free_field   # => "9028203356661245780020101"
+
+boleto.due_date(reference: Date.new(2003, 5, 1))   # => #<Date 2003-05-15>
+boleto.due_date(reference: Date.new(2026, 12, 1))  # => #<Date 2028-01-04>
+
+RailsBr::Boleto.new(boleto.barcode).digitable_line
+# => "03399.02827 03356.661243 57800.201014 8 20460000027371"
+
+RailsBr::Boleto.new("123").error  # => "o boleto deve ter 44, 47 ou 48 dígitos"
+```
+
+Aceita o código de barras (44 dígitos) ou a linha digitável (47 na cobrança, 48 na arrecadação), com espaços, pontos
+e hífens. Os dois formatos do mesmo boleto são iguais (`==`).
+
+| Dado | Cobrança (`:bank`) | Arrecadação (`:collection`) |
+|---|---|---|
+| `amount` | Valor em reais, ou `nil` se for zero ou em outra moeda | Valor em reais, ou `nil` se for zero ou um valor de referência |
+| `bank_code`, `currency_code` | Sim | `nil` |
+| `due_date` | Pelo fator de vencimento | `nil` |
+| `segment`, `company_id` | `nil` | Sim |
+| `free_field` | 25 dígitos do banco | 25 ou 21 dígitos da empresa |
+
+Os segmentos da arrecadação são `:city_hall`, `:sanitation`, `:energy_and_gas`, `:telecom`, `:government`,
+`:cnpj_identified` (empresas identificadas pelo CNPJ), `:traffic_fines` e `:bank_use`.
+
+**Sobre o vencimento:** o código guarda um "fator" de 4 dígitos, que chegou a 9999 e voltou a 1000 em 22/02/2025.
+Como o mesmo fator indica uma data a cada 9000 dias, `due_date` escolhe a **mais próxima** de `reference:` (por
+padrão, `Date.today`; no Rails, prefira `Date.current`). Essa escolha é uma regra da gem. O vencimento não é ajustado
+para dias úteis; se precisar, use `RailsBr::BusinessDays.roll_forward(data, calendar: :banking)`.
+
+Um boleto válido só está **bem formado**: a gem não consulta bancos, não confirma que a cobrança existe nem protege
+contra boletos adulterados com dígitos recalculados. Ela também não gera boletos nem interpreta o campo livre, que
+muda de banco para banco.
+
 ## Erros
 
 Todos os erros herdam de `RailsBr::Error`. Os métodos `valid?` nunca levantam exceção, nem com texto em
 codificação inválida (que é tratado como valor inválido), e os `parse` de moeda e data devolvem `nil`. Os `parse!`,
-o `BRCode.static`, os `format` de moeda e data e os métodos do `InWords`, do `Holidays` e do `BusinessDays` levantam
+o `BRCode.static`, o `Boleto#due_date` (com uma referência que não é `Date`), os `format` de moeda e data e os métodos do `InWords`, do `Holidays` e do `BusinessDays` levantam
 `RailsBr::InvalidValueError` com a descrição do problema. Falhas na consulta ao ViaCEP levantam
 `RailsBr::ViaCEP::Error`.
 
@@ -409,6 +455,10 @@ compatíveis:
 
 ## Fontes oficiais
 
+- Boleto de cobrança: [Carta-Circular BCB 2.926](https://www.bcb.gov.br/pre/normativos/c_circ/2000/pdf/c_circ_2926_v1_O.pdf);
+  reinício do fator de vencimento conforme o
+  [manual do Santander](https://cms.santander.com.br/sites/WPS/documentos/arq-cobranca-barras-port-jul22/25-05-06_134319_codigo-de+barras-santander-abril-2025-v36-ptbr.pdf) (v36)
+- Boleto de arrecadação: [layout da FEBRABAN](https://cmsarquivos.febraban.org.br/Arquivos/documentos/PDF/Layout%20-%20C%C3%B3digo%20de%20Barras%20-%20Vers%C3%A3o%208%20-%2011_05_2026.pdf) (versão 08)
 - Correios: [Tudo sobre CEP](https://www.correios.com.br/enviar/precisa-de-ajuda/tudo-sobre-cep)
 - ViaCEP: [documentação do serviço](https://viacep.com.br/)
 - Legislação federal sobre feriados: [Lei 662/1949](https://www.planalto.gov.br/ccivil_03/leis/l0662.htm),

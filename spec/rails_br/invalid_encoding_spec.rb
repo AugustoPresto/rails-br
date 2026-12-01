@@ -26,6 +26,11 @@ RSpec.describe "texto com codificação inválida" do # rubocop:disable RSpec/De
         expect(RailsBr::Pix::Key.type_of(text)).to be_nil
       end
 
+      it "o boleto é inválido, sem levantar exceção" do
+        expect(RailsBr::Boleto.valid?(text)).to be(false)
+        expect { RailsBr::Boleto.parse!(text) }.to raise_error(RailsBr::InvalidValueError, /codificação inválida/)
+      end
+
       it "o BR Code explica o motivo" do
         code = RailsBr::Pix::BRCode.new(text)
 
@@ -87,7 +92,7 @@ RSpec.describe "texto com codificação inválida" do # rubocop:disable RSpec/De
 
     let(:text) { UnreadableText.samples.fetch("bytes inválidos em UTF-8") }
 
-    %i[cpf cnpj cep pix_key br_currency br_date].each do |validator|
+    %i[cpf cnpj cep boleto pix_key br_currency br_date].each do |validator|
       it "#{validator} adiciona um erro em vez de levantar exceção" do
         record = build_model(validator => true).new(field: text)
 
