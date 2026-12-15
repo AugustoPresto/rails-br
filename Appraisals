@@ -2,7 +2,7 @@
 
 # Uma entrada por versão suportada do Rails (6.0+). Regenere os gemfiles com:
 #   bundle exec appraisal generate
-%w[6.0 6.1 7.0 7.1 7.2 8.0].each do |version|
+%w[6.0 6.1 7.0 7.1 7.2 8.0 8.1].each do |version|
   appraise "rails-#{version.tr('.', '-')}" do
     gem "railties", "~> #{version}.0"
     gem "activemodel", "~> #{version}.0"

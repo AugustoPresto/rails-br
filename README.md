@@ -21,7 +21,7 @@ Sucessora moderna da [Brazilian Rails](https://github.com/tapajos/brazilian-rail
   quando ele está presente.
 - **Segue a documentação oficial.** O CNPJ alfanumérico segue a Receita Federal, e o Pix segue os manuais do
   Banco Central. O CRC16 reproduz todos os exemplos oficiais, e o payload gerado é idêntico ao do manual.
-- **Retrocompatível.** Ruby 2.7 a 3.4 e Rails 6.0 a 8.0, testados no CI.
+- **Retrocompatível.** Ruby 2.7 a 3.4 e Rails 6.0 a 8.1, testados no CI.
 - **Dinheiro com `BigDecimal`**, nunca `Float`.
 
 ## Instalação
@@ -559,9 +559,9 @@ compatíveis:
 | 2.7 | 6.0, 6.1, 7.0, 7.1 |
 | 3.0 | 6.1, 7.0 |
 | 3.1 | 7.0, 7.1, 7.2 |
-| 3.2 | 7.1, 7.2, 8.0 |
-| 3.3 | 7.2, 8.0 |
-| 3.4 | 7.2, 8.0 |
+| 3.2 | 7.1, 7.2, 8.0, 8.1 |
+| 3.3 | 7.2, 8.0, 8.1 |
+| 3.4 | 7.2, 8.0, 8.1 |
 
 ## Fontes oficiais
 
