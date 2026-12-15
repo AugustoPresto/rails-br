@@ -24,7 +24,7 @@ module RailsBr
     end
 
     # Estende `ActionView::Helpers::Tags::TextField`. O método redefinido é
-    # interno do Rails, igual nas versões 6.0 a 8.0 e coberto pelos testes.
+    # interno do Rails, igual nas versões 6.0 a 8.1 e coberto pelos testes.
     #
     # @api private
     module TextField
