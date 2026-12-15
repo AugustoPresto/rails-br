@@ -5,8 +5,11 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.7.1] - 2026-12-14
+
 ### Alterado
 - Rails 8.1 passa a ser testado no CI (Ruby 3.2, 3.3 e 3.4). Nenhuma mudança no código foi necessária.
+- README com a tabela de compatibilidade atualizada e a suíte de integração em apps reais estendida ao Rails 8.1.
 
 ## [0.7.0] - 2026-12-01
 

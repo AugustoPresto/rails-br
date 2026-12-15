@@ -2,5 +2,5 @@
 
 module RailsBr
   # Versão da gem, seguindo o SemVer.
-  VERSION = "0.7.0"
+  VERSION = "0.7.1"
 end

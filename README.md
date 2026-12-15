@@ -11,7 +11,7 @@ Helpers brasileiros para Ruby e Rails: **CPF**, **CNPJ** (inclusive o alfanumér
 **dias úteis** e **boleto** (linha digitável e código de barras).
 Sucessora moderna da [Brazilian Rails](https://github.com/tapajos/brazilian-rails), arquivada desde 2018.
 
-> **Status:** versão 0.7.0. A API pode mudar até a 1.0, seguindo o [SemVer](https://semver.org/lang/pt-BR/).
+> **Status:** versão 0.7.1. A API pode mudar até a 1.0, seguindo o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## Por que esta gem
 
