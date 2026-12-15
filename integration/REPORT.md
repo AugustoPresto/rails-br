@@ -3,24 +3,28 @@
 Executado em 01/12/2026, antes da publicação, com o arquivo `.gem` gerado do conteúdo da versão 0.7.0 (commit
 `f9cb270` da `main`). Como reproduzir: [README](README.md).
 
+As 4 combinações com Rails 8.1 foram acrescentadas em dezembro de 2026, já com a gem **publicada no RubyGems**
+(0.7.0), que tem o mesmo conteúdo.
+
 ## Resumo
 
-- A gem **funcionou em todas as combinações declaradas** de Ruby e Rails, sem falha em testes ou sob concorrência.
+- A gem **funcionou em todas as combinações declaradas** de Ruby e Rails, inclusive o Rails 8.1, sem falha em testes
+  ou sob concorrência.
 - Os recursos novos funcionaram nos bancos reais: os tipos `:br_cpf` e `:br_cnpj` gravaram e consultaram sem máscara,
   e `RailsBr::Types.check!` impediu a gravação em lote de linhas com texto inválido.
-- As sondagens de risco, que não usam os recursos novos, deram **o mesmo resultado da 0.6.0** nas 19 execuções com
-  Rails. Nada mudou para quem não os adota.
+- As sondagens de risco, que não usam os recursos novos, deram **o mesmo resultado da 0.6.0** nas 19 execuções
+  com Rails 6.0 a 8.0, e o mesmo do Rails 8.0 nas 4 com Rails 8.1. Nada mudou para quem não os adota.
 
 ## Matriz
 
 | O quê | Execuções | Resultado |
 |---|---|---|
-| Apps Rails com PostgreSQL 15 | 16 combinações Ruby × Rails (2.7 a 3.4, 6.0 a 8.0) | todas passaram |
-| Apps Rails com MySQL 8.0 | Ruby 2.7/Rails 6.0, 3.1/7.0 e 3.4/8.0 | todas passaram |
+| Apps Rails com PostgreSQL 15 | 19 combinações Ruby × Rails (2.7 a 3.4, 6.0 a 8.1) | todas passaram |
+| Apps Rails com MySQL 8.0 | Ruby 2.7/Rails 6.0, 3.1/7.0, 3.4/8.0 e 3.4/8.1 | todas passaram |
 | Ruby sem Rails | 2.7, 3.0, 3.1, 3.2, 3.3 e 3.4 | todas passaram |
 
 Cada app roda 26 testes (cerca de 40 mil asserções) e, em produção, com Puma e 16 threads, 3.200 requisições de
-32 clientes simultâneos. Nas 19 execuções com Rails foram **494 testes sem falha** e **60.800 requisições sem
+32 clientes simultâneos. Nas 23 execuções com Rails foram **598 testes sem falha** e **73.600 requisições sem
 nenhuma resposta incorreta**.
 
 ## Carga com 1 milhão de registros (PostgreSQL)
